@@ -101,7 +101,9 @@ function checkCollision(
  * @returns Kierretty matriisi
  */
 function rotate(matrix: number[][]): number[][] {
-  return matrix[0].map((_: number, i: number) => matrix.map((row: number[]) => row[i]).reverse());
+  return matrix[0].map((_: number, i: number) =>
+    matrix.map((row: number[]) => row[i]).reverse(),
+  );
 }
 
 /**
@@ -116,6 +118,7 @@ function Tetris() {
   const [tetromino, setTetromino] = useState<Tetromino>(randomTetromino());
   const [next, setNext] = useState<Tetromino>(randomTetromino());
   const [score, setScore] = useState<number>(0);
+  const [highScore, setHighScore] = useState<number>(0);
   const [gameOver, setGameOver] = useState<boolean>(false);
   const [intervalMs, setIntervalMs] = useState<number>(500);
   const requestRef = useRef<number | null>(null);
@@ -128,7 +131,12 @@ function Tetris() {
    * @param colorIdx - Värin indeksi TETROMINOS-taulukossa
    * @returns Uusi lauta palan kanssa liitettynä
    */
-  function merge(board: Board, tetromino: Tetromino, pos: Position, colorIdx: number): Board {
+  function merge(
+    board: Board,
+    tetromino: Tetromino,
+    pos: Position,
+    colorIdx: number,
+  ): Board {
     const newBoard = board.map((row: number[]) => [...row]);
     for (let y = 0; y < tetromino.shape.length; y++) {
       for (let x = 0; x < tetromino.shape[y].length; x++) {
@@ -158,6 +166,14 @@ function Tetris() {
     while (newBoard.length < ROWS) newBoard.unshift(Array(COLS).fill(0));
     return { newBoard, cleared };
   }
+
+  /**
+   * Lataa huippupisteet localStorage:stä
+   */
+  useEffect(() => {
+    const saved = localStorage.getItem("tetrisHighScore");
+    if (saved) setHighScore(parseInt(saved, 10));
+  }, []);
 
   /**
    * Pelin pääsilmukka - pudottaa Tetromino-palaa säännöllisin väliajoin
@@ -214,6 +230,14 @@ function Tetris() {
       setBoard(newBoard);
       // New tetromino
       if (checkCollision(newBoard, next, next.pos)) {
+        // Update high score if current score is higher
+        if (score + cleared * 100 > highScore) {
+          setHighScore(score + cleared * 100);
+          localStorage.setItem(
+            "tetrisHighScore",
+            (score + cleared * 100).toString(),
+          );
+        }
         setGameOver(true);
       } else {
         setTetromino({ ...next, pos: { x: Math.floor(COLS / 2) - 2, y: 0 } });
@@ -304,8 +328,16 @@ function Tetris() {
         </div>
         {/* Sidebar */}
         <div className="flex flex-col gap-8 items-center justify-start">
-          <div className="p-3 bg-black border-4" style={{ borderColor: "#ff00ff" }}>
-            <div className="text-lg font-bold mb-3 text-center" style={{ color: "#ff00ff" }}>NEXT</div>
+          <div
+            className="p-3 bg-black border-4"
+            style={{ borderColor: "#ff00ff" }}
+          >
+            <div
+              className="text-lg font-bold mb-3 text-center"
+              style={{ color: "#ff00ff" }}
+            >
+              NEXT
+            </div>
             <div
               className="grid gap-px"
               style={{
@@ -323,12 +355,22 @@ function Tetris() {
             </div>
           </div>
           <div className="p-4 bg-black border-4 border-yellow-300 text-yellow-300 text-2xl font-bold text-center">
-            <div className="text-sm mb-2" style={{ color: "#ffff00" }}>SCORE</div>
+            <div className="text-sm mb-2" style={{ color: "#ffff00" }}>
+              SCORE
+            </div>
             <div>{score.toString().padStart(6, "0")}</div>
+          </div>
+          <div className="p-4 bg-black border-4 border-green-300 text-green-300 text-lg font-bold text-center">
+            <div className="text-sm mb-2" style={{ color: "#00ff00" }}>
+              HIGH SCORE
+            </div>
+            <div>{highScore.toString().padStart(6, "0")}</div>
           </div>
           {gameOver && (
             <div className="flex flex-col items-center gap-3 p-4 bg-black border-4 border-red-500">
-              <div className="text-2xl font-bold text-red-500 tracking-wider">GAME OVER</div>
+              <div className="text-2xl font-bold text-red-500 tracking-wider">
+                GAME OVER
+              </div>
               <button
                 className="mt-2 px-6 py-2 bg-red-500 text-black font-bold border-2 border-red-600 text-lg hover:bg-red-400 transition"
                 onClick={restart}
